@@ -1,0 +1,42 @@
+# Render Blueprint for the LibraTrack REST API.
+# In Render, choose "New > Blueprint" and point it at this repository.
+# The values marked sync: false are requested during setup — see README.md.
+services:
+  - type: web
+    name: libratrack-api
+    runtime: node
+    plan: free
+    region: oregon
+    # Only the API workspace is installed/deployed from this monorepo.
+    rootDir: server
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      # MongoDB Atlas connection string (enter during Blueprint setup).
+      - key: MONGODB_URI
+        sync: false
+      # Generated once by Render; at least 32 characters as required by the API.
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_EXPIRES_IN
+        value: 7d
+      # Deployed Vercel origin, e.g. https://libratrack.vercel.app
+      # Multiple origins can be comma-separated.
+      - key: CLIENT_URL
+        sync: false
+      # Render terminates TLS before the app; keep proxy-aware rate limiting.
+      - key: TRUST_PROXY
+        value: 1
+      # Seed demo data on the first start when the database is empty.
+      - key: AUTO_SEED
+        value: 'true'
+      # Required in production when seeding runs; use strong, unique values.
+      - key: SEED_ADMIN_PASSWORD
+        sync: false
+      - key: SEED_LIBRARIAN_PASSWORD
+        sync: false
+      - key: SEED_MEMBER_PASSWORD
+        sync: false

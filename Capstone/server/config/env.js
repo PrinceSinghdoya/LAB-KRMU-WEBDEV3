@@ -23,6 +23,8 @@ export const config = {
   rateLimitWindowMs: Number(process.env.RATE_LIMIT_WINDOW_MS) || 15 * 60 * 1000,
   authRateLimitMax: Number(process.env.AUTH_RATE_LIMIT_MAX) || 60,
   apiRateLimitMax: Number(process.env.API_RATE_LIMIT_MAX) || 600,
+  // Load demo data automatically when the database is empty. Set AUTO_SEED=false to disable.
+  autoSeed: process.env.AUTO_SEED !== 'false',
 };
 
 export function assertProductionSecrets() {

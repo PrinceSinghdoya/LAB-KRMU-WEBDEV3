@@ -15,9 +15,14 @@ import { logger } from '../utils/logger.js';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 dotenv.config({ path: path.join(__dirname, '..', '.env') });
 
-if (config.nodeEnv === 'production'
-  && (!process.env.SEED_ADMIN_PASSWORD || !process.env.SEED_LIBRARIAN_PASSWORD || !process.env.SEED_MEMBER_PASSWORD)) {
-  throw new Error('Set SEED_ADMIN_PASSWORD, SEED_LIBRARIAN_PASSWORD and SEED_MEMBER_PASSWORD before seeding in production');
+const SEED_PASSWORD_VARS = ['SEED_ADMIN_PASSWORD', 'SEED_LIBRARIAN_PASSWORD', 'SEED_MEMBER_PASSWORD'];
+
+function assertProductionSeedPasswords() {
+  if (config.nodeEnv !== 'production') return;
+  const missing = SEED_PASSWORD_VARS.filter((key) => !process.env[key]);
+  if (missing.length) {
+    throw new Error(`Set ${missing.join(', ')} before seeding in production`);
+  }
 }
 
 const DAY = 86_400_000;
@@ -26,8 +31,8 @@ const users = [
   { name: 'Avery Admin', email: 'admin@libratrack.demo', role: 'admin', password: process.env.SEED_ADMIN_PASSWORD || 'Admin@12345', phone: '+1 555 010 1001' },
   { name: 'Jordan Lee', email: 'librarian@libratrack.demo', role: 'librarian', password: process.env.SEED_LIBRARIAN_PASSWORD || 'Librarian@12345', phone: '+1 555 010 1002' },
   { name: 'Mia Reader', email: 'member@libratrack.demo', role: 'member', password: process.env.SEED_MEMBER_PASSWORD || 'Member@12345', phone: '+1 555 010 1003' },
-  { name: 'Noah Brooks', email: 'noah@libratrack.demo', role: 'member', password: 'Member@12345', phone: '+1 555 010 1004' },
-  { name: 'Sofia Chen', email: 'sofia@libratrack.demo', role: 'member', password: 'Member@12345', phone: '+1 555 010 1005' },
+  { name: 'Noah Brooks', email: 'noah@libratrack.demo', role: 'member', password: process.env.SEED_MEMBER_PASSWORD || 'Member@12345', phone: '+1 555 010 1004' },
+  { name: 'Sofia Chen', email: 'sofia@libratrack.demo', role: 'member', password: process.env.SEED_MEMBER_PASSWORD || 'Member@12345', phone: '+1 555 010 1005' },
 ];
 
 const categories = [
@@ -53,8 +58,8 @@ const books = [
   { title: 'Good to Great', author: 'Jim Collins', isbn: '9780066620992', category: 'Business', publisher: 'Harper Business', publishedYear: 2001, shelf: 'B-08', copiesTotal: 3, coverColor: '#7c3aed', description: 'Why some companies make the leap and others do not.' },
 ];
 
-async function seed() {
-  await mongoose.connect(config.mongoUri, { serverSelectionTimeoutMS: 10000 });
+export async function seedDatabase() {
+  assertProductionSeedPasswords();
   logger.info('Seeding database...');
 
   await SystemSetting.findOneAndUpdate(
@@ -150,11 +155,24 @@ async function seed() {
   logger.info(`  admin@libratrack.demo    / ${process.env.SEED_ADMIN_PASSWORD || 'Admin@12345'}`);
   logger.info(`  librarian@libratrack.demo / ${process.env.SEED_LIBRARIAN_PASSWORD || 'Librarian@12345'}`);
   logger.info(`  member@libratrack.demo   / ${process.env.SEED_MEMBER_PASSWORD || 'Member@12345'}`);
-  await mongoose.disconnect();
 }
 
-seed().catch(async (error) => {
-  logger.error('Seed failed:', error.message);
-  await mongoose.disconnect();
-  process.exit(1);
-});
+async function runStandalone() {
+  await mongoose.connect(config.mongoUri, { serverSelectionTimeoutMS: 10000 });
+  try {
+    await seedDatabase();
+  } finally {
+    await mongoose.disconnect();
+  }
+}
+
+const invokedDirectly = Boolean(process.argv[1])
+  && path.resolve(process.argv[1]).toLowerCase() === fileURLToPath(import.meta.url).toLowerCase();
+
+if (invokedDirectly) {
+  runStandalone().catch(async (error) => {
+    logger.error('Seed failed:', error.message);
+    await mongoose.disconnect();
+    process.exit(1);
+  });
+}
