@@ -1,0 +1,1756 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Secure Connect | Dashboard</title>
+
+<script src="/socket.io/socket.io.js"></script>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+<style>
+:root {
+    --bg: #090b16;
+    --panel: #111426;
+    --panel2: #171a30;
+    --border: #292d48;
+    --purple: #9575ff;
+    --purple2: #7048ef;
+    --text: #f4f2ff;
+    --muted: #9295b1;
+    --green: #4adea3;
+    --red: #fb7185;
+}
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    background:
+        radial-gradient(ellipse at 15% 0%, #30205a55, transparent 40%),
+        radial-gradient(ellipse at 100% 100%, #25205a33, transparent 40%),
+        var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+}
+
+button, input, textarea {
+    font-family: inherit;
+}
+
+button {
+    cursor: pointer;
+    transition: 0.25s ease;
+}
+
+.hidden {
+    display: none !important;
+}
+
+.topbar {
+    height: 76px;
+    padding: 0 5%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--border);
+    background: #0e1020dd;
+    backdrop-filter: blur(15px);
+    position: sticky;
+    top: 0;
+    z-index: 10;
+}
+
+.brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-family: 'Outfit', sans-serif;
+    font-size: 23px;
+    font-weight: 700;
+}
+
+.brand-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 13px;
+    display: grid;
+    place-items: center;
+    background: linear-gradient(135deg, #a78bfa, #6840e8);
+    box-shadow: 0 5px 25px #8359ff55;
+    font-size: 21px;
+}
+
+.brand span {
+    color: #b9a5ff;
+}
+
+.top-user {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    color: var(--muted);
+    font-size: 13px;
+}
+
+.avatar {
+    width: 36px;
+    height: 36px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #a78bfa, #6d4be7);
+    color: white;
+    font-weight: 700;
+}
+
+/* AUTHENTICATION */
+
+.auth-wrapper {
+    min-height: calc(100vh - 76px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 40px 20px;
+}
+
+.auth-container {
+    width: 100%;
+    max-width: 950px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    border: 1px solid var(--border);
+    border-radius: 24px;
+    overflow: hidden;
+    background: var(--panel);
+    box-shadow: 0 25px 80px #00000055;
+}
+
+.auth-visual {
+    padding: 55px 40px;
+    background:
+        radial-gradient(circle at 30% 20%, #a78bfa55, transparent 45%),
+        linear-gradient(145deg, #30215b, #15132c 75%);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+
+.auth-visual h1 {
+    font-family: 'Outfit', sans-serif;
+    font-size: 38px;
+    line-height: 1.2;
+    margin-bottom: 18px;
+}
+
+.auth-visual p {
+    color: #c3b9e9;
+    line-height: 1.8;
+    font-size: 14px;
+}
+
+.security-icon {
+    font-size: 65px;
+    margin-bottom: 28px;
+}
+
+.auth-forms {
+    padding: 42px 35px;
+}
+
+.auth-forms h2 {
+    font-family: 'Outfit', sans-serif;
+    font-size: 25px;
+    margin-bottom: 8px;
+}
+
+.subtitle {
+    color: var(--muted);
+    font-size: 13px;
+    margin-bottom: 25px;
+}
+
+.auth-divider {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 25px 0;
+}
+
+.section-mini-title {
+    font-size: 15px;
+    margin-bottom: 12px;
+}
+
+/* INPUTS */
+
+.input-group {
+    margin-bottom: 13px;
+}
+
+.input-group label {
+    display: block;
+    color: #c7c6dc;
+    font-size: 12px;
+    margin-bottom: 7px;
+}
+
+input, textarea {
+    width: 100%;
+    background: #0d1020;
+    border: 1px solid var(--border);
+    outline: none;
+    border-radius: 10px;
+    color: var(--text);
+    padding: 13px 14px;
+    font-size: 13px;
+    transition: 0.2s;
+}
+
+input:focus, textarea:focus {
+    border-color: var(--purple);
+    box-shadow: 0 0 0 3px #9575ff20;
+}
+
+input::placeholder, textarea::placeholder {
+    color: #737792;
+}
+
+textarea {
+    resize: vertical;
+}
+
+/* BUTTONS */
+
+.btn {
+    border: none;
+    border-radius: 9px;
+    padding: 12px 18px;
+    color: white;
+    background: linear-gradient(135deg, #9b7aff, #7048ef);
+    font-weight: 700;
+    font-size: 13px;
+    box-shadow: 0 5px 18px #7048ef35;
+}
+
+.btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px #7048ef55;
+}
+
+.btn-full {
+    width: 100%;
+    margin-top: 5px;
+}
+
+.btn-secondary {
+    background: #252941;
+    border: 1px solid var(--border);
+    box-shadow: none;
+}
+
+.btn-danger {
+    background: #6b2438;
+    box-shadow: none;
+}
+
+.btn-small {
+    padding: 8px 12px;
+    font-size: 11px;
+}
+
+#authMessage {
+    color: #c4aaff;
+    font-size: 13px;
+    margin-top: 14px;
+}
+
+/* DASHBOARD */
+
+.dashboard-layout {
+    display: flex;
+    min-height: calc(100vh - 76px);
+}
+
+.sidebar {
+    width: 245px;
+    flex-shrink: 0;
+    padding: 28px 17px;
+    border-right: 1px solid var(--border);
+    background: #0e1020;
+    display: flex;
+    flex-direction: column;
+}
+
+.sidebar-label {
+    color: #686d8b;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    padding: 12px;
+}
+
+.nav-btn {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: transparent;
+    border: none;
+    color: var(--muted);
+    padding: 13px 14px;
+    border-radius: 10px;
+    text-align: left;
+    font-size: 13px;
+    margin-bottom: 5px;
+}
+
+.nav-btn:hover, .nav-btn.active {
+    color: white;
+    background: linear-gradient(90deg, #7651ed44, #7651ed0a);
+}
+
+.nav-btn.active {
+    border-left: 3px solid var(--purple);
+}
+
+.nav-icon {
+    font-size: 17px;
+}
+
+.sidebar-bottom {
+    margin-top: auto;
+}
+
+.sidebar-note {
+    padding: 15px;
+    background: #19172d;
+    border: 1px solid #38305c;
+    border-radius: 13px;
+    margin: 15px 3px;
+}
+
+.sidebar-note strong {
+    font-size: 12px;
+}
+
+.sidebar-note p {
+    color: var(--muted);
+    font-size: 11px;
+    line-height: 1.6;
+    margin-top: 7px;
+}
+
+.main-content {
+    flex: 1;
+    min-width: 0;
+    padding: 35px 4%;
+    max-width: 1500px;
+}
+
+.page-heading {
+    margin-bottom: 28px;
+}
+
+.page-heading h1 {
+    font-family: 'Outfit', sans-serif;
+    font-size: 29px;
+    margin-bottom: 7px;
+}
+
+.page-heading p {
+    color: var(--muted);
+    font-size: 13px;
+}
+
+.gradient-text {
+    background: linear-gradient(90deg, #c4b5fd, #8b72ff);
+    background-clip: text;
+    -webkit-background-clip: text;
+    color: transparent;
+}
+
+/* CARDS */
+
+.panel {
+    background: linear-gradient(145deg, #171a30, #111426);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 23px;
+    margin-bottom: 22px;
+    box-shadow: 0 10px 30px #00000018;
+}
+
+.panel-title {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    margin-bottom: 20px;
+    font-family: 'Outfit', sans-serif;
+    font-size: 19px;
+}
+
+.panel-title span {
+    font-size: 21px;
+}
+
+.welcome-banner {
+    padding: 30px;
+    border-radius: 18px;
+    border: 1px solid #8a6aff45;
+    background:
+        radial-gradient(circle at 85% 30%, #a78bfa44, transparent 30%),
+        linear-gradient(120deg, #31215e, #19172f 75%);
+    margin-bottom: 25px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+}
+
+.welcome-banner h2 {
+    font-family: 'Outfit', sans-serif;
+    font-size: 25px;
+    margin-bottom: 9px;
+}
+
+.welcome-banner p {
+    color: #c2b8e7;
+    font-size: 13px;
+}
+
+.banner-icon {
+    font-size: 55px;
+}
+
+.info-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 17px;
+    margin-bottom: 25px;
+}
+
+.info-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    padding: 20px;
+    border-radius: 15px;
+}
+
+.info-card .info-icon {
+    font-size: 23px;
+    margin-bottom: 13px;
+}
+
+.info-card p {
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.info-card h3 {
+    font-family: 'Outfit', sans-serif;
+    font-size: 22px;
+    margin-top: 6px;
+}
+
+/* NOTES */
+
+.note-form {
+    display: grid;
+    gap: 12px;
+    margin-bottom: 25px;
+}
+
+.notes-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 14px;
+}
+
+.note {
+    padding: 18px;
+    background: #1b1d35;
+    border: 1px solid #333650;
+    border-radius: 13px;
+    transition: 0.2s;
+}
+
+.note:hover {
+    border-color: var(--purple);
+    transform: translateY(-3px);
+}
+
+.note h3 {
+    font-size: 15px;
+    margin-bottom: 10px;
+    color: #d9ceff;
+}
+
+.note p {
+    font-size: 12px;
+    color: #a6a8c0;
+    line-height: 1.7;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.note-actions {
+    display: flex;
+    gap: 7px;
+    margin-top: 17px;
+}
+
+/* CHAT */
+
+.chat-container {
+    background: #0d1020;
+    border: 1px solid var(--border);
+    border-radius: 13px;
+    overflow: hidden;
+}
+
+.chat-header {
+    padding: 15px 18px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.chat-header strong {
+    font-size: 13px;
+}
+
+.online-status {
+    color: var(--green);
+    font-size: 11px;
+}
+
+.online-dot {
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    background: var(--green);
+    border-radius: 50%;
+    margin-right: 5px;
+}
+
+.room-controls {
+    display: flex;
+    gap: 8px;
+    padding: 13px;
+    border-bottom: 1px solid var(--border);
+}
+
+.room-controls input {
+    flex: 1;
+    min-width: 0;
+}
+
+#messages {
+    height: 280px;
+    overflow-y: auto;
+    padding: 18px;
+}
+
+#messages p {
+    margin: 9px 0;
+    padding: 11px 14px;
+    border-radius: 11px;
+    background: #1b1e37;
+    border: 1px solid #303451;
+    font-size: 12px;
+    max-width: 85%;
+    overflow-wrap: anywhere;
+}
+
+#messages strong {
+    color: #b9a4ff;
+}
+
+.chat-compose {
+    display: flex;
+    gap: 9px;
+    padding: 13px;
+    border-top: 1px solid var(--border);
+}
+
+.chat-compose input {
+    flex: 1;
+    min-width: 0;
+}
+
+#chatStatus {
+    color: var(--muted);
+    font-size: 11px;
+    padding: 0 15px 12px;
+}
+
+.empty-state {
+    padding: 30px 15px;
+    text-align: center;
+    color: var(--muted);
+    font-size: 13px;
+}
+
+#status {
+    color: var(--muted);
+    font-size: 12px;
+    margin-top: 10px;
+}
+
+/* ADMIN DASHBOARD */
+
+.role-pill {
+    display: inline-block;
+    padding: 6px 11px;
+    margin-top: 12px;
+    border: 1px solid #8a6aff55;
+    border-radius: 20px;
+    color: #cbbcff;
+    background: #7651ed22;
+    font-size: 10px;
+    font-weight: 700;
+}
+
+.admin-table-wrap {
+    width: 100%;
+    overflow-x: auto;
+}
+
+.admin-table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 520px;
+    font-size: 12px;
+}
+
+.admin-table th,
+.admin-table td {
+    padding: 14px 12px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+}
+
+.admin-table th {
+    color: #b9a5ff;
+    background: #111426;
+}
+
+.admin-table td {
+    color: #c5c5dc;
+}
+
+.admin-role {
+    display: inline-block;
+    padding: 5px 9px;
+    border-radius: 20px;
+    color: #cbbcff;
+    background: #7651ed25;
+    font-size: 10px;
+    font-weight: 700;
+}
+
+.admin-status {
+    margin: 12px 0;
+    color: var(--muted);
+    font-size: 12px;
+}
+
+/* FOOTER */
+
+.footer {
+    text-align: center;
+    padding: 22px;
+    border-top: 1px solid var(--border);
+    color: #6e728e;
+    font-size: 11px;
+}
+
+/* RESPONSIVE */
+
+@media(max-width: 850px) {
+    .sidebar {
+        width: 190px;
+    }
+
+    .main-content {
+        padding: 25px 20px;
+    }
+
+    .auth-container {
+        max-width: 700px;
+    }
+}
+
+@media(max-width: 650px) {
+    .topbar {
+        padding: 0 18px;
+        height: 68px;
+    }
+
+    .brand {
+        font-size: 19px;
+    }
+
+    .top-user {
+        font-size: 11px;
+    }
+
+    .auth-container {
+        grid-template-columns: 1fr;
+    }
+
+    .auth-visual {
+        padding: 30px;
+    }
+
+    .auth-visual h1 {
+        font-size: 28px;
+    }
+
+    .security-icon {
+        font-size: 40px;
+        margin-bottom: 13px;
+    }
+
+    .auth-forms {
+        padding: 30px 23px;
+    }
+
+    .dashboard-layout {
+        flex-direction: column;
+    }
+
+    .sidebar {
+        width: 100%;
+        padding: 10px;
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+        flex-direction: row;
+        align-items: center;
+        overflow-x: auto;
+    }
+
+    .sidebar-label,
+    .sidebar-bottom {
+        display: none;
+    }
+
+    .nav-btn {
+        width: auto;
+        white-space: nowrap;
+        margin: 0 3px;
+        padding: 12px;
+    }
+
+    .main-content {
+        padding: 23px 15px;
+    }
+
+    .info-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .welcome-banner {
+        padding: 22px;
+    }
+
+    .welcome-banner h2 {
+        font-size: 20px;
+    }
+
+    .banner-icon {
+        font-size: 35px;
+    }
+
+    .panel {
+        padding: 17px;
+    }
+
+    .chat-compose {
+        flex-wrap: wrap;
+    }
+
+    .chat-compose input {
+        width: 100%;
+        flex-basis: 100%;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<header class="topbar">
+
+    <div class="brand">
+        <div class="brand-icon">🔐</div>
+        Secure <span>Connect</span>
+    </div>
+
+    <div class="top-user">
+        <span id="userLabel">Welcome!</span>
+        <div class="avatar" id="userAvatar">U</div>
+    </div>
+
+</header>
+
+<!-- AUTHENTICATION -->
+
+<section id="authSection" class="auth-wrapper">
+
+    <div class="auth-container">
+
+        <div class="auth-visual">
+            <div class="security-icon">🛡️</div>
+
+            <h1>
+                Your Space.<br>
+                <span class="gradient-text">Your Security.</span>
+            </h1>
+
+            <p>
+                Connect, communicate and manage your personal notes
+                in one secure platform. Built for private and seamless
+                collaboration.
+            </p>
+        </div>
+
+        <div class="auth-forms">
+
+            <h2>Welcome Back!</h2>
+            <p class="subtitle">Sign in or create your secure account.</p>
+
+            <h3 class="section-mini-title">Create an account</h3>
+
+            <div class="input-group">
+                <label>Username</label>
+                <input id="signupUsername" placeholder="Enter your username">
+            </div>
+
+            <div class="input-group">
+                <label>Email address</label>
+                <input id="signupEmail" type="email" placeholder="Enter your email">
+            </div>
+
+            <div class="input-group">
+                <label>Password</label>
+                <input id="signupPassword" type="password" placeholder="Create a password">
+            </div>
+
+            <button class="btn btn-full" onclick="signup()">
+                Create Account →
+            </button>
+
+            <hr class="auth-divider">
+
+            <h3 class="section-mini-title">Already have an account?</h3>
+
+            <div class="input-group">
+                <label>Email address</label>
+                <input id="loginEmail" type="email" placeholder="Enter your email">
+            </div>
+
+            <div class="input-group">
+                <label>Password</label>
+                <input id="loginPassword" type="password" placeholder="Enter your password">
+            </div>
+
+            <button class="btn btn-full" onclick="login()">
+                Sign In →
+            </button>
+
+            <p id="authMessage"></p>
+
+        </div>
+
+    </div>
+
+</section>
+
+<!-- DASHBOARD -->
+
+<section id="dashboard" class="dashboard-layout hidden">
+
+    <!-- SIDEBAR -->
+
+    <aside class="sidebar">
+
+        <div class="sidebar-label">WORKSPACE</div>
+
+        <button class="nav-btn active" onclick="showPanel('home',this)">
+            <span class="nav-icon">⌂</span> Overview
+        </button>
+
+        <button class="nav-btn" onclick="showPanel('notesSection',this)">
+            <span class="nav-icon">▤</span> My Notes
+        </button>
+
+        <button class="nav-btn" onclick="showPanel('chatSection',this)">
+            <span class="nav-icon">◉</span> Messages
+        </button>
+
+        <button class="nav-btn hidden" id="adminNav"
+                onclick="showPanel('adminSection',this)">
+            <span class="nav-icon">♙</span> Admin Panel
+        </button>
+
+        <div class="sidebar-bottom">
+
+            <div class="sidebar-note">
+                <strong>🔒 Your space is secure</strong>
+                <p>
+                    Your notes and communication are protected
+                    through authenticated access.
+                </p>
+            </div>
+
+            <button class="nav-btn" onclick="logout()">
+                <span class="nav-icon">↪</span> Logout
+            </button>
+
+        </div>
+
+    </aside>
+
+    <!-- MAIN CONTENT -->
+
+    <main class="main-content">
+
+        <!-- OVERVIEW -->
+
+        <section id="home" class="dashboard-panel">
+
+            <div class="page-heading">
+                <h1>
+                    Dashboard
+                    <span class="gradient-text">Overview</span>
+                </h1>
+                <p>Manage your workspace and stay connected.</p>
+            </div>
+
+            <div class="welcome-banner">
+
+                <div>
+                    <h2>
+                        Welcome back,
+                        <span id="welcomeName">User</span> 👋
+                    </h2>
+
+                    <p>
+                        Your secure workspace is ready.
+                        What would you like to do today?
+                    </p>
+                </div>
+
+                <div class="banner-icon">✨</div>
+
+            </div>
+
+            <div class="info-grid">
+
+                <div class="info-card">
+                    <div class="info-icon">📝</div>
+                    <p>Personal Workspace</p>
+                    <h3>My Notes</h3>
+                </div>
+
+                <div class="info-card">
+                    <div class="info-icon">💬</div>
+                    <p>Instant Communication</p>
+                    <h3>Live Chat</h3>
+                </div>
+
+                <div class="info-card">
+                    <div class="info-icon">🛡️</div>
+                    <p>Account Protection</p>
+                    <h3>JWT Secured</h3>
+                </div>
+
+            </div>
+
+            <div class="panel">
+
+                <h2 class="panel-title">
+                    <span>🚀</span> Quick Actions
+                </h2>
+
+                <button class="btn" onclick="showPanel('notesSection')">
+                    + Create a Note
+                </button>
+
+                <button class="btn btn-secondary"
+                        onclick="showPanel('chatSection')">
+                    Open Chat →
+                </button>
+
+            </div>
+
+        </section>
+
+        <!-- ADMIN DASHBOARD -->
+
+        <section id="adminSection" class="dashboard-panel hidden">
+
+            <div class="page-heading">
+                <h1>
+                    Admin
+                    <span class="gradient-text">Dashboard</span>
+                </h1>
+                <p>Manage platform access and monitor Secure Connect.</p>
+            </div>
+
+            <div class="welcome-banner">
+
+                <div>
+                    <h2>
+                        Welcome, <span id="adminWelcomeName">Admin</span> 👋
+                    </h2>
+
+                    <p>
+                        You are signed in with administrator privileges.
+                    </p>
+
+                    <span class="role-pill">🛡 Administrator</span>
+                </div>
+
+                <div class="banner-icon">⚙️</div>
+
+            </div>
+
+            <div class="info-grid">
+
+                <div class="info-card">
+                    <div class="info-icon">👥</div>
+                    <p>Registered Accounts</p>
+                    <h3 id="adminUserCount">--</h3>
+                </div>
+
+                <div class="info-card">
+                    <div class="info-icon">🔐</div>
+                    <p>Access Level</p>
+                    <h3>Admin</h3>
+                </div>
+
+                <div class="info-card">
+                    <div class="info-icon">🛡️</div>
+                    <p>Authorization</p>
+                    <h3>RBAC Protected</h3>
+                </div>
+
+            </div>
+
+            <div class="panel">
+
+                <h2 class="panel-title">
+                    <span>👥</span> Registered Users
+                </h2>
+
+                <p class="subtitle">
+                    User directory. Passwords are never displayed.
+                </p>
+
+                <div class="admin-table-wrap">
+
+                    <table class="admin-table">
+
+                        <thead>
+                            <tr>
+                                <th>Username</th>
+                                <th>Email</th>
+                                <th>Role</th>
+                                <th>Joined</th>
+                            </tr>
+                        </thead>
+
+                        <tbody id="adminUsersList">
+                            <tr>
+                                <td colspan="4">Loading users...</td>
+                            </tr>
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+                <p id="adminStatus" class="admin-status"></p>
+
+                <button class="btn btn-secondary btn-small"
+                        onclick="loadAdminUsers()">
+                    ↻ Refresh Users
+                </button>
+
+            </div>
+
+        </section>
+
+        <!-- NOTES -->
+
+        <section id="notesSection" class="dashboard-panel hidden">
+
+            <div class="page-heading">
+                <h1>
+                    My <span class="gradient-text">Notes</span>
+                </h1>
+                <p>Create, organize and manage your personal notes.</p>
+            </div>
+
+            <div class="panel">
+
+                <h2 class="panel-title">
+                    <span>✍️</span> Create New Note
+                </h2>
+
+                <div class="note-form">
+
+                    <input id="noteTitle"
+                           placeholder="Give your note a title...">
+
+                    <textarea id="noteContent" rows="4"
+                        placeholder="Write down your thoughts, ideas or reminders..."></textarea>
+
+                    <div>
+                        <button class="btn" onclick="createNote()">
+                            + Add Note
+                        </button>
+                    </div>
+
+                </div>
+
+                <hr style="border:0;border-top:1px solid var(--border);margin:20px 0;">
+
+                <h2 class="panel-title">
+                    <span>📚</span> Saved Notes
+                </h2>
+
+                <div id="notesList" class="notes-grid">
+                    <div class="empty-state">
+                        Your saved notes will appear here.
+                    </div>
+                </div>
+
+            </div>
+
+        </section>
+
+        <!-- CHAT -->
+
+        <section id="chatSection" class="dashboard-panel hidden">
+
+            <div class="page-heading">
+                <h1>
+                    Real-Time <span class="gradient-text">Chat</span>
+                </h1>
+                <p>Connect and communicate instantly with your room members.</p>
+            </div>
+
+            <div class="panel">
+
+                <h2 class="panel-title">
+                    <span>💬</span> Communication Hub
+                </h2>
+
+                <div class="chat-container">
+
+                    <div class="chat-header">
+
+                        <strong>Secure Chat Room</strong>
+
+                        <span class="online-status">
+                            <span class="online-dot"></span>
+                            Live messaging
+                        </span>
+
+                    </div>
+
+                    <div class="room-controls">
+
+                        <input id="roomInput"
+                               value="general"
+                               placeholder="Enter room name">
+
+                        <button class="btn" onclick="joinRoom()">
+                            Join Room
+                        </button>
+
+                    </div>
+
+                    <div id="messages">
+
+                        <div class="empty-state">
+                            💬<br><br>
+                            Join a room to start communicating.
+                        </div>
+
+                    </div>
+
+                    <div class="chat-compose">
+
+                        <input id="chatInput"
+                               placeholder="Type your message...">
+
+                        <button class="btn" onclick="sendMessage()">
+                            Send ↗
+                        </button>
+
+                    </div>
+
+                    <p id="chatStatus">
+                        Not connected to a room.
+                    </p>
+
+                </div>
+
+            </div>
+
+        </section>
+
+        <p id="status"></p>
+
+    </main>
+
+</section>
+
+<footer class="footer">
+    Secure Connect © 2026 · Private. Connected. Protected.
+</footer>
+
+<script>
+
+let token = null;
+let socket = null;
+let currentRoom = null;
+let notes = [];
+let currentUserRole = "user";
+
+/* NAVIGATION */
+
+function showPanel(panelId, button = null) {
+
+    document.querySelectorAll(".dashboard-panel").forEach(panel => {
+        panel.classList.add("hidden");
+    });
+
+    const target = document.getElementById(panelId);
+
+    if (target) {
+        target.classList.remove("hidden");
+    }
+
+    document.querySelectorAll(".nav-btn").forEach(btn => {
+        btn.classList.remove("active");
+    });
+
+    if (button) {
+        button.classList.add("active");
+    } else {
+
+        const matchingButton = [
+            ...document.querySelectorAll(".nav-btn")
+        ].find(btn =>
+            btn.getAttribute("onclick")?.includes(panelId)
+        );
+
+        if (matchingButton) {
+            matchingButton.classList.add("active");
+        }
+    }
+}
+
+/* API HELPER */
+
+async function api(url, method = "GET", data = null) {
+
+    const options = {
+        method,
+        headers: {
+            "Content-Type": "application/json",
+            ...(token
+                ? { "Authorization": "Bearer " + token }
+                : {})
+        }
+    };
+
+    if (data) {
+        options.body = JSON.stringify(data);
+    }
+
+    const response = await fetch(url, options);
+    const result = await response.json();
+
+    if (!response.ok) {
+        throw new Error(
+            result.message || result.error || "Request failed"
+        );
+    }
+
+    return result;
+}
+
+/* SIGNUP */
+
+async function signup() {
+
+    const authMessage = document.getElementById("authMessage");
+
+    try {
+
+        const result = await api(
+            "/api/auth/signup",
+            "POST",
+            {
+                username: document.getElementById("signupUsername").value,
+                email: document.getElementById("signupEmail").value,
+                password: document.getElementById("signupPassword").value
+            }
+        );
+
+        authMessage.textContent =
+            result.message || "Account created! Please login.";
+
+    } catch (error) {
+
+        authMessage.textContent = error.message;
+    }
+}
+
+/* LOGIN */
+
+async function login() {
+
+    const authMessage = document.getElementById("authMessage");
+
+    try {
+
+        const result = await api(
+            "/api/auth/login",
+            "POST",
+            {
+                email: document.getElementById("loginEmail").value,
+                password: document.getElementById("loginPassword").value
+            }
+        );
+
+        token = result.token;
+
+        if (!token) {
+            throw new Error("Login response did not contain a token");
+        }
+
+        currentUserRole = result.user?.role || "user";
+
+        const username = result.user?.username || "User";
+
+        document.getElementById("authSection").classList.add("hidden");
+        document.getElementById("dashboard").classList.remove("hidden");
+
+        document.getElementById("adminNav").classList.toggle(
+            "hidden",
+            currentUserRole !== "admin"
+        );
+
+        document.getElementById("adminWelcomeName").textContent = username;
+
+        document.getElementById("userLabel").textContent =
+            "Welcome, " + username +
+            (currentUserRole === "admin" ? " · Admin" : "");
+
+        document.getElementById("userAvatar").textContent =
+            username.charAt(0).toUpperCase();
+
+        document.getElementById("welcomeName").textContent = username;
+
+        socket = io();
+        setupSocketEvents();
+
+        if (currentUserRole === "admin") {
+
+            showPanel("adminSection");
+            await loadAdminUsers();
+
+        } else {
+
+            showPanel("home");
+        }
+
+        await loadNotes();
+
+    } catch (error) {
+
+        authMessage.textContent = error.message;
+    }
+}
+
+/* LOGOUT */
+
+function logout() {
+
+    if (socket) {
+        socket.disconnect();
+    }
+
+    token = null;
+    socket = null;
+    currentRoom = null;
+    currentUserRole = "user";
+
+    document.getElementById("adminNav").classList.add("hidden");
+
+    document.getElementById("dashboard").classList.add("hidden");
+    document.getElementById("authSection").classList.remove("hidden");
+
+    document.getElementById("userLabel").textContent = "Welcome!";
+    document.getElementById("userAvatar").textContent = "U";
+
+    document.getElementById("notesList").innerHTML = "";
+    document.getElementById("messages").innerHTML = "";
+
+    document.getElementById("chatStatus").textContent =
+        "Not connected to a room.";
+
+    document.getElementById("authMessage").textContent =
+        "You have logged out.";
+}
+
+/* ADMIN PANEL */
+
+async function loadAdminUsers() {
+
+    const list = document.getElementById("adminUsersList");
+    const status = document.getElementById("adminStatus");
+
+    if (currentUserRole !== "admin") {
+
+        status.textContent = "Access denied. Admin role required.";
+        return;
+    }
+
+    list.innerHTML =
+        '<tr><td colspan="4">Loading users...</td></tr>';
+
+    status.textContent = "";
+
+    try {
+
+        const result = await api("/api/notes/admin/users");
+
+        const users = Array.isArray(result)
+            ? result
+            : (result.users || []);
+
+        document.getElementById("adminUserCount").textContent =
+            users.length;
+
+        list.innerHTML = "";
+
+        if (users.length === 0) {
+
+            list.innerHTML =
+                '<tr><td colspan="4">No registered users found.</td></tr>';
+
+            return;
+        }
+
+        users.forEach(user => {
+
+            const row = document.createElement("tr");
+
+            const usernameCell = document.createElement("td");
+            usernameCell.textContent = user.username || "Unknown";
+
+            const emailCell = document.createElement("td");
+            emailCell.textContent = user.email || "Not available";
+
+            const roleCell = document.createElement("td");
+
+            const role = document.createElement("span");
+            role.className = "admin-role";
+            role.textContent = user.role || "user";
+
+            roleCell.appendChild(role);
+
+            const joinedCell = document.createElement("td");
+
+            joinedCell.textContent = user.createdAt
+                ? new Date(user.createdAt).toLocaleDateString()
+                : "—";
+
+            row.append(
+                usernameCell,
+                emailCell,
+                roleCell,
+                joinedCell
+            );
+
+            list.appendChild(row);
+        });
+
+        status.textContent = "User list loaded successfully.";
+
+    } catch (error) {
+
+        list.innerHTML =
+            '<tr><td colspan="4">Could not load users.</td></tr>';
+
+        status.textContent = error.message;
+
+        document.getElementById("adminUserCount").textContent = "—";
+    }
+}
+
+/* NOTES */
+
+async function loadNotes() {
+
+    try {
+
+        const result = await api("/api/notes");
+
+        notes = Array.isArray(result)
+            ? result
+            : (result.notes || []);
+
+        displayNotes();
+
+    } catch (error) {
+
+        document.getElementById("notesList").textContent =
+            error.message;
+    }
+}
+
+function displayNotes() {
+
+    const list = document.getElementById("notesList");
+
+    list.innerHTML = "";
+
+    if (notes.length === 0) {
+
+        list.innerHTML =
+            '<div class="empty-state">📝 No notes yet. Create your first note!</div>';
+
+        return;
+    }
+
+    notes.forEach(note => {
+
+        const div = document.createElement("div");
+        div.className = "note";
+
+        const title = document.createElement("h3");
+        title.textContent = "✦ " + (note.title || "Untitled");
+
+        const content = document.createElement("p");
+        content.textContent = note.content || "";
+
+        const actions = document.createElement("div");
+        actions.className = "note-actions";
+
+        const edit = document.createElement("button");
+        edit.className = "btn btn-small btn-secondary";
+        edit.textContent = "✎ Edit";
+        edit.onclick = () => updateNote(note._id);
+
+        const remove = document.createElement("button");
+        remove.className = "btn btn-small btn-danger";
+        remove.textContent = "Delete";
+        remove.onclick = () => deleteNote(note._id);
+
+        actions.append(edit, remove);
+
+        div.append(title, content, actions);
+
+        list.appendChild(div);
+    });
+}
+
+async function createNote() {
+
+    try {
+
+        const title = document.getElementById("noteTitle").value;
+        const content = document.getElementById("noteContent").value;
+
+        if (!title.trim() || !content.trim()) {
+
+            alert("Please enter both title and content.");
+            return;
+        }
+
+        await api(
+            "/api/notes",
+            "POST",
+            { title, content }
+        );
+
+        document.getElementById("noteTitle").value = "";
+        document.getElementById("noteContent").value = "";
+
+        await loadNotes();
+
+    } catch (error) {
+
+        alert(error.message);
+    }
+}
+
+async function updateNote(id) {
+
+    const note = notes.find(n => n._id === id);
+
+    if (!note) return;
+
+    const title = prompt("Enter new title:", note.title);
+
+    if (title === null) return;
+
+    const content = prompt("Enter new content:", note.content);
+
+    if (content === null) return;
+
+    try {
+
+        await api(
+            "/api/notes/" + id,
+            "PUT",
+            { title, content }
+        );
+
+        await loadNotes();
+
+    } catch (error) {
+
+        alert(error.message);
+    }
+}
+
+async function deleteNote(id) {
+
+    if (!confirm("Delete this note?")) return;
+
+    try {
+
+        await api(
+            "/api/notes/" + id,
+            "DELETE"
+        );
+
+        await loadNotes();
+
+    } catch (error) {
+
+        alert(error.message);
+    }
+}
+
+/* REAL-TIME CHAT */
+
+function joinRoom() {
+
+    const room = document.getElementById("roomInput").value.trim();
+
+    if (!room || !socket) return;
+
+    currentRoom = room;
+
+    socket.emit("joinRoom", {
+        room,
+        token
+    });
+
+    document.getElementById("messages").innerHTML = "";
+
+    document.getElementById("chatStatus").textContent =
+        "Joining room: " + room;
+}
+
+function sendMessage() {
+
+    const text = document.getElementById("chatInput").value.trim();
+
+    if (!text || !currentRoom || !socket) return;
+
+    socket.emit("sendMessage", {
+        room: currentRoom,
+        text
+    });
+
+    document.getElementById("chatInput").value = "";
+}
+
+function displayMessage(message) {
+
+    const messages = document.getElementById("messages");
+
+    const p = document.createElement("p");
+
+    const name = document.createElement("strong");
+    name.textContent = (message.username || "User") + ": ";
+
+    const content = document.createTextNode(message.text || "");
+
+    p.append(name, content);
+
+    messages.appendChild(p);
+
+    messages.scrollTop = messages.scrollHeight;
+}
+
+function setupSocketEvents() {
+
+    socket.on("previousMessages", messages => {
+
+        document.getElementById("messages").innerHTML = "";
+
+        if (!messages.length) {
+
+            document.getElementById("messages").innerHTML =
+                '<div class="empty-state">No messages yet. Start the conversation!</div>';
+        }
+
+        messages.forEach(displayMessage);
+
+        document.getElementById("chatStatus").textContent =
+            "Chat history loaded.";
+    });
+
+    socket.on("receiveMessage", displayMessage);
+
+    socket.on("userJoined", data => {
+
+        document.getElementById("chatStatus").textContent =
+            data.username + " joined the room.";
+    });
+
+    socket.on("chatError", message => {
+
+        document.getElementById("chatStatus").textContent =
+            message;
+    });
+}
+
+/* ENTER KEY SUPPORT */
+
+document.getElementById("chatInput").addEventListener(
+    "keydown",
+    event => {
+        if (event.key === "Enter") {
+            sendMessage();
+        }
+    }
+);
+
+</script>
+
+</body>
+</html>
